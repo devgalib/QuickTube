@@ -1,92 +1,41 @@
-# Releasing
+# Releasing DUO Tube
 
-Releases are fully automated and **only the maintainer can publish one**.
+No public GitHub Release is currently published. The repository currently has `main` and `customization/duo-branding`; there is no `production` branch.
 
-## Branches
+## Release workflow behavior
 
-| Branch | Who can push | What happens |
-|---|---|---|
-| `main` | Maintainer directly; everyone else via pull request (1 approving review, green CI) | CI builds and runs unit tests |
-| `production` | **Maintainer only** (repository ruleset) | The **Release** workflow builds a signed APK and publishes a GitHub Release |
+Workflow: [Release](../.github/workflows/release.yml)
 
-## Publishing a release
+- A push to a `production` branch runs the signed build, but the public publish step is not enabled for push events.
+- Manual `workflow_dispatch` runs build signed APKs and upload a QA artifact by default.
+- The `publish_release` checkbox must be explicitly enabled to publish a GitHub Release. Publishing is intentionally not automatic from main.
+- The workflow version is `appVersionBase` from `gradle.properties` plus the GitHub run number. The tag is `vX.Y.Z`.
+- The workflow restores the release keystore from repository secrets and validates the alias before building. It verifies every APK against the pinned release certificate and requires v1 (JAR) signing as well as the modern signature checks.
+- Outputs are per-ABI arm64-v8a and armeabi-v7a APKs plus a universal APK; SHA-256 sidecars are generated. A release is published only after assets are uploaded.
 
-```bash
-git push origin main:production
-```
+## Required repository secrets
 
-The workflow then:
+Required for a signed build:
 
-1. names the version `<appVersionBase>.<run number>` (e.g. `1.0.7`, versionCode `7`). `appVersionBase` lives in `gradle.properties`;
-   bump it (e.g. to `1.1`) for a feature release. Version codes always increase, so updates install over older versions.
-2. restores the signing key and `google-services.json` from encrypted secrets (they never exist in the repository),
-3. builds `assembleRelease` with R8 and resource shrinking, verifies every APK's signature,
-4. creates the `vX.Y.Z` tag and a GitHub Release with one APK per CPU type (`QuickTube-vX.Y.Z-arm64-v8a.apk`,
-   `QuickTube-vX.Y.Z-armeabi-v7a.apk`, ~35% smaller) plus the universal `QuickTube-vX.Y.Z.apk`, each with a `.sha256`, and
-   notes generated from merged PRs. The universal APK and its checksum are uploaded last: versions up to 1.0.3 take the last
-   `.apk` asset, so they keep updating correctly.
+- `RELEASE_KEYSTORE_BASE64`
+- `RELEASE_KEYSTORE_PASSWORD`
+- `RELEASE_KEY_ALIAS`
+- `RELEASE_KEY_PASSWORD`
 
-## How users get the update
+`GOOGLE_SERVICES_JSON` is optional. DUO's current build has no analytics or crash-reporting SDK and does not require Firebase telemetry configuration.
 
-Installed apps check `api.github.com/repos/devgalib/QuickTube/releases/latest` on launch (at most every 6 hours; release
-builds only) and in Settings → Check for updates. When the tag's last number (the versionCode) is higher than theirs, they get an
-"Update available" sheet with the release notes. **Update now** downloads the APK for the phone's CPU (the universal one if
-there's no match), checks it against its `.sha256` asset and
-the installed app's signing key, then installs it with Android's PackageInstaller. Users allow "install unknown apps" for
-QuickTube once; Google Play Protect may also offer to scan the app the first time.
+Never commit the keystore, passwords, base64 keystore data, or private configuration. Keep secure offline backups and store passwords in a password manager. Do not replace the pinned signing fingerprint with an unverified value.
 
-After the update, the downloaded APK is deleted (right away when Android announces the replaced package, otherwise on the next
-start), like the Play Store does. Downloads, history and settings are untouched: they live in the app's database and settings,
-which Android keeps across updates, and the database only migrates forward.
+## Update checking and sharing
 
-So a release only needs: tag `v<appVersionBase>.<versionCode>`, an `*.apk` asset and its `*.apk.sha256` (optionally per-ABI
-`*-<abi>.apk` ones). The workflow does this.
-Drafts and pre-releases are never offered.
+The About screen checks the public GitHub Releases API for the newest published stable release (drafts and prereleases are ignored), compares the installed version with the release tag and displays a status. It opens the official Releases page; it does **not** download, install or replace the APK automatically.
 
-Test against a fake release: build with `-PupdateApiUrl=http://localhost:8765/latest.json`, serve a release JSON plus the APK
-and checksum from that folder with `python3 -m http.server 8765`, and run `adb reverse tcp:8765 tcp:8765`.
+The About Share action includes DUO Tube, installed version and the official Releases URL. If no public release exists, the URL still points to the official Releases page.
 
-## Firebase
+## QA builds
 
-Project **`quicktube-app`** (Crashlytics + Analytics), Android apps `com.edureminder.quicktube` and `com.edureminder.quicktube.qa`.
-Maintainers get the config with the Firebase CLI:
+The QA workflow builds three installable APKs with a separate `.qa` application ID and a pinned debug certificate. They can coexist with the production package but are not production-signed and cannot update the production installation. Artifact retention is limited; check the run's artifact expiry before sharing it.
 
-```bash
-firebase apps:sdkconfig ANDROID --project quicktube-app -o app/google-services.json
-```
+## Release approval
 
-`app/google-services.json` is git-ignored. Collection is off in debug builds and when users opt out (Settings → Privacy).
-
-## Secrets
-
-| Secret | Purpose |
-|---|---|
-| `RELEASE_KEYSTORE_BASE64` | The release keystore (JKS), base64-encoded |
-| `RELEASE_KEYSTORE_PASSWORD` / `RELEASE_KEY_ALIAS` / `RELEASE_KEY_PASSWORD` | Keystore credentials |
-| `GOOGLE_SERVICES_JSON` | Firebase config (Crashlytics + Analytics). Optional: without it the release has no analytics |
-
-Set or rotate them with:
-
-```bash
-scripts/setup-release-secrets.sh
-```
-
-It reads the keystore path and passwords from your local, git-ignored `local.properties` and `app/google-services.json`, and sends
-them to GitHub with the `gh` CLI. Nothing is printed.
-
-**Keep the keystore safe and backed up.** It's stored outside the repository. If it's lost, existing users can't update to new
-releases and would have to uninstall first.
-
-## Updating the README mockups
-
-1. On a device, turn on a clean status bar (demo mode) and capture screens with no personal content (no Library list, no private links):
-
-   ```bash
-   adb shell settings put global sysui_demo_allowed 1
-   adb shell am broadcast -a com.android.systemui.demo -e command enter
-   adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 1200
-   adb exec-out screencap -p > docs/screenshots/raw/home.png
-   ```
-
-2. Render the framed mockups (needs Google Chrome and ImageMagick): `python3 scripts/make_mockups.py`
-3. Turn demo mode off again: `adb shell am broadcast -a com.android.systemui.demo -e command exit`
+Before enabling `publish_release`, follow [Production readiness](PRODUCTION_READINESS.md): verify the production signing certificate, run device QA, complete the security review, check licenses and release notes, and verify the signed assets and checksums. Do not publish from a failing or stale build.

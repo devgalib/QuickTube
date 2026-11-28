@@ -23,6 +23,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -192,6 +194,21 @@ fun RegionScreen(onBack: () -> Unit) {
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val installedVersion = appVersion(context).ifBlank { "unknown" }
+    var updateStatus by remember { mutableStateOf("Tap to check latest stable release") }
+    var releaseUrl by remember { mutableStateOf("https://github.com/savan5685k-beep/DUO-Tube/releases") }
+    var checking by remember { mutableStateOf(false) }
+
+    fun openReleases() {
+        runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(releaseUrl))) }
+    }
+    fun shareApp() {
+        val text = "DUO Tube v$installedVersion\\nOfficial releases and downloads: $releaseUrl"
+        val intent = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text)
+        runCatching { context.startActivity(android.content.Intent.createChooser(intent, "Share DUO Tube")) }
+    }
+
     Scaffold(topBar = { QtTopBar("About", onBack) }) { pad ->
         Column(
             Modifier.fillMaxSize().padding(pad).readableWidth().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -203,13 +220,39 @@ fun AboutScreen(onBack: () -> Unit) {
                 contentAlignment = Alignment.Center,
             ) { androidx.compose.material3.Icon(QtIcons.Download, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(44.dp)) }
             Text("DUO Tube", style = BrandTitle.copy(brush = LocalQtExtras.current.brand))
-            Text("Version ${appVersion(context)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            var updateStatus by remember { mutableStateOf("Tap to check latest release") }
+            Text("Version $installedVersion", color = MaterialTheme.colorScheme.onSurfaceVariant)
             QtCard(Modifier.padding(top = 16.dp)) {
                 NavRow(QtIcons.Refresh, "Check for updates", updateStatus) {
-                    runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
-                        android.net.Uri.parse("https://github.com/savan5685k-beep/DUO-Tube/releases"))) }
+                    if (!checking) {
+                        checking = true
+                        updateStatus = "Checking GitHub releases…"
+                        scope.launch {
+                            try {
+                                val release = fetchLatestStableRelease()
+                                if (release == null) {
+                                    updateStatus = "No published stable release found"
+                                } else {
+                                    releaseUrl = release.url
+                                    updateStatus = when (compareVersions(installedVersion, release.tag)) {
+                                        null -> "Latest stable: ${release.tag} · version comparison unavailable"
+                                        -1 -> "Update available: ${release.tag}"
+                                        else -> "You're up to date · ${release.tag}"
+                                    }
+                                }
+                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                updateStatus = "Couldn't check (offline/network error). Tap to retry."
+                            } finally {
+                                checking = false
+                            }
+                        }
+                    }
                 }
+                RowDivider()
+                NavRow(QtIcons.Download, "Open releases", "Official GitHub releases and downloads") { openReleases() }
+                RowDivider()
+                NavRow(QtIcons.Share, "Share DUO Tube", "Share app version and official releases link") { shareApp() }
             }
             Text(
                 "Search, watch and save supported media from services you choose. " +
@@ -243,7 +286,6 @@ fun AboutScreen(onBack: () -> Unit) {
         }
     }
 }
-
 
 /** Shown on Android 13+ when notifications are blocked; opens the system screen to allow them. */
 @Composable

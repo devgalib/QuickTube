@@ -54,6 +54,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.DisposableEffect
 import coil3.compose.AsyncImage
 import com.edureminder.quicktube.core.common.Permissions
 import com.edureminder.quicktube.core.designsystem.PillButton
@@ -125,6 +126,37 @@ fun StatusSaverScreen(onBack: () -> Unit) {
         }
     }
     selectedStatus?.let { status ->
+        val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+        val videoRef = remember(status.uri) { mutableStateOf<VideoView?>(null) }
+        var videoPrepared by remember(status.uri) { mutableStateOf(false) }
+        var resumeAfterLifecycle by remember(status.uri) { mutableStateOf(false) }
+        DisposableEffect(lifecycleOwner, status.uri) {
+            val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                when (event) {
+                    androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> {
+                        val video = videoRef.value
+                        resumeAfterLifecycle = video?.isPlaying == true
+                        if (video?.isPlaying == true) video.pause()
+                    }
+                    androidx.lifecycle.Lifecycle.Event.ON_RESUME -> {
+                        if (videoPrepared && resumeAfterLifecycle) {
+                            videoRef.value?.start()
+                            resumeAfterLifecycle = false
+                        }
+                    }
+                    androidx.lifecycle.Lifecycle.Event.ON_DESTROY -> videoRef.value?.stopPlayback()
+                    else -> Unit
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose {
+                lifecycleOwner.lifecycle.removeObserver(observer)
+                videoRef.value?.stopPlayback()
+                videoRef.value = null
+                videoPrepared = false
+                resumeAfterLifecycle = false
+            }
+        }
         Dialog(onDismissRequest = { selectedStatus = null }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
             Surface(color = Color.Black, modifier = Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxSize()) {
@@ -133,9 +165,18 @@ fun StatusSaverScreen(onBack: () -> Unit) {
                             modifier = Modifier.fillMaxSize(),
                             factory = { ctx ->
                                 VideoView(ctx).apply {
+                                    videoRef.value = this
                                     setVideoURI(status.uri)
                                     setMediaController(MediaController(ctx))
-                                    setOnPreparedListener { it.isLooping = true; start() }
+                                    setOnPreparedListener { media ->
+                                        media.isLooping = true
+                                        videoPrepared = true
+                                        if (lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) start()
+                                    }
+                                    setOnErrorListener { _, _, _ ->
+                                        Toast.makeText(ctx, "Unable to play this status video", Toast.LENGTH_SHORT).show()
+                                        true
+                                    }
                                 }
                             },
                         )
@@ -143,13 +184,18 @@ fun StatusSaverScreen(onBack: () -> Unit) {
                         AsyncImage(status.uri, status.name, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                     }
                     Row(
-                        Modifier.align(Alignment.TopStart).fillMaxWidth().background(Color.Black.copy(alpha = .5f)).padding(12.dp),
+                        Modifier.align(Alignment.TopStart).fillMaxWidth().background(Color.Black.copy(alpha = .55f)).padding(8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(Modifier.weight(1f)) {
+                        Column(Modifier.weight(1f).padding(start = 8.dp)) {
                             Text("WhatsApp Status", color = Color.White, style = MaterialTheme.typography.titleMedium)
-                            Text(status.name, color = Color.White.copy(alpha = .75f), style = MaterialTheme.typography.bodySmall)
+                            Text(status.name, color = Color.White.copy(alpha = .75f), style = MaterialTheme.typography.bodySmall, maxLines = 1)
                         }
+                        IconButton(onClick = {
+                            vm.save(status) { ok ->
+                                Toast.makeText(context, if (ok) "Saved to downloads" else "Couldn't save", Toast.LENGTH_SHORT).show()
+                            }
+                        }) { Icon(QtIcons.Download, "Save status", tint = Color.White) }
                         IconButton(onClick = { selectedStatus = null }) {
                             Icon(QtIcons.Close, "Close viewer", tint = Color.White)
                         }

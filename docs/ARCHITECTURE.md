@@ -73,7 +73,7 @@ feature/
   reopened) behind it: the gallery player's, or `FloatingPlayerActivity` for the video page and the library player (started
   by the PiP button, or when going home from a playing video). While it floats, the page's player shows a "Show here"
   placeholder. Back always closes the video. Screens report their video through `PipState` (`core:playerui`).
-- **Our games** (home row + See all): Firebase Remote Config, cached and refreshed once per interval; see [PROMO_GAMES.md](PROMO_GAMES.md).
+- **Promoted games**: the former Remote Config fetch has been removed; analytics/telemetry is disabled in this DUO build. Verify any remaining promotional UI against current code before documenting external configuration.
 
 ## Desktop app (Compose Multiplatform)
 

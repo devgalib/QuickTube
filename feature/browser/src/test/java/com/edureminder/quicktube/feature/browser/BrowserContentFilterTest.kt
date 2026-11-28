@@ -1,6 +1,8 @@
 package com.edureminder.quicktube.feature.browser
 
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -51,5 +53,16 @@ class BrowserContentFilterTest {
         assertFalse(duoBlockedUrl("https://instagram.com/"))
         assertFalse(duoBlockedUrl("https://example.org/?q=important"))
         assertFalse(duoBlockedUrl("https://example.org/?q=horn"))
+    }
+    @Test
+    fun webViewBridgeAcceptsOnlyBoundedHttpUrls() {
+        assertEquals("https://cdn.example/video.mp4", safeBridgeHttpUrl(" https://cdn.example/video.mp4 "))
+        assertEquals("http://media.example/file", safeBridgeHttpUrl("http://media.example/file"))
+        assertNull(safeBridgeHttpUrl("javascript:alert(1)"))
+        assertNull(safeBridgeHttpUrl("data:video/mp4;base64,abc"))
+        assertNull(safeBridgeHttpUrl("file:///etc/passwd"))
+        assertNull(safeBridgeHttpUrl("https://user:pass@example.com/video"))
+        assertNull(safeBridgeHttpUrl("https://example.com/" + "x".repeat(4100)))
+        assertNull(safeBridgeHttpUrl("not a url"))
     }
 }

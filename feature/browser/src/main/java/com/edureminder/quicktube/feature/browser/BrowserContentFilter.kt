@@ -45,3 +45,11 @@ internal fun duoBlockResponse(): WebResourceResponse = WebResourceResponse(
     "text/html", "UTF-8", 403, "Blocked by DUO Safe Browsing",
     mapOf("Cache-Control" to "no-store"), java.io.ByteArrayInputStream(duoBlockResponseHtml().toByteArray(Charsets.UTF_8))
 )
+
+/** Accept only bounded HTTP(S) URLs from WebView JavaScript bridges; never pass script/file/data URLs to native media code. */
+internal fun safeBridgeHttpUrl(raw: String?): String? {
+    val value = raw?.trim()?.takeIf { it.isNotEmpty() && it.length <= 4096 } ?: return null
+    val uri = runCatching { URI(value) }.getOrNull() ?: return null
+    if (uri.scheme?.lowercase() !in setOf("http", "https") || uri.host.isNullOrBlank() || uri.userInfo != null) return null
+    return value
+}

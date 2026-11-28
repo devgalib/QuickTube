@@ -186,7 +186,8 @@ private class PageFetcher {
 
     @JavascriptInterface
     fun fetchResult(id: String, text: String?) {
-        pending.remove(id)?.complete(text)
+        if (!id.matches(Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"))) return
+        pending.remove(id)?.complete(text?.takeIf { it.length <= 4_000_000 })
     }
 
     suspend fun fetch(url: String): String? = fetchWith(url, emptyMap())
@@ -371,23 +372,26 @@ fun BrowserScreen(
                         addJavascriptInterface(object {
                             @JavascriptInterface
                             fun report(json: String) {
+                                if (json.length > 512_000) return
                                 val o = runCatching { org.json.JSONObject(json) }.getOrNull() ?: return
                                 val arr = o.optJSONArray("v") ?: org.json.JSONArray()
-                                val videos = (0 until arr.length()).map { i ->
-                                    val v = arr.getJSONObject(i)
+                                val videos = (0 until minOf(arr.length(), 30)).mapNotNull { i ->
+                                    val v = arr.optJSONObject(i) ?: return@mapNotNull null
                                     val srcs = v.optJSONArray("s")
+                                    val sources = (0 until minOf(srcs?.length() ?: 0, 8))
+                                        .mapNotNull { srcs?.optString(it)?.let(::safeBridgeHttpUrl) }.distinct()
                                     PageVideo(
-                                        sources = (0 until (srcs?.length() ?: 0)).map { srcs!!.getString(it) }.distinct(),
+                                        sources = sources,
                                         userStarted = v.optBoolean("u"),
                                         playing = v.optBoolean("p"), currentTime = v.optDouble("t", 0.0), duration = v.optDouble("d", -1.0),
                                         muted = v.optBoolean("m"), loop = v.optBoolean("l"), width = v.optDouble("w", 0.0),
-                                        viewportWidth = v.optDouble("vw", 0.0), poster = v.optString("po").ifBlank { null },
-                                        link = v.optString("k").ifBlank { null },
+                                        viewportWidth = v.optDouble("vw", 0.0), poster = safeBridgeHttpUrl(v.optString("po")),
+                                        link = safeBridgeHttpUrl(v.optString("k")),
                                     )
                                 }
-                                val title = o.optString("t").ifBlank { null }
-                                val image = if (o.isNull("i")) null else o.optString("i").ifBlank { null }
-                                val frame = o.optString("f")
+                                val title = o.optString("t").take(512).ifBlank { null }
+                                val image = safeBridgeHttpUrl(o.optString("i"))
+                                val frame = o.optString("f").take(128)
                                 val top = o.optBoolean("top", true)
                                 post { vm.onPageReport(frame, top, videos, if (top) title else null, if (top) image else null) }
                             }

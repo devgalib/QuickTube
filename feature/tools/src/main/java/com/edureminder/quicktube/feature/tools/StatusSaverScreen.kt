@@ -189,7 +189,7 @@ fun StatusSaverScreen(onBack: () -> Unit) {
                     ) {
                         Column(Modifier.weight(1f).padding(start = 8.dp)) {
                             Text("WhatsApp Status", color = Color.White, style = MaterialTheme.typography.titleMedium)
-                            Text(status.name, color = Color.White.copy(alpha = .75f), style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                            Text(if (status.isVideo) "Status video" else "Status photo", color = Color.White.copy(alpha = .75f), style = MaterialTheme.typography.bodySmall, maxLines = 1)
                         }
                         IconButton(onClick = {
                             vm.save(status) { ok ->

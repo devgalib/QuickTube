@@ -67,11 +67,13 @@ internal fun rememberBasicGestures(
     controller: PlayerController,
     durationMs: Long,
     f: GestureFeedback,
+    onCollapse: (() -> Unit)?,
     onTap: () -> Unit,
 ): PlayerGestureHandler {
     val context = LocalContext.current
     val view = LocalView.current
     val tap by rememberUpdatedState(onTap)
+    val collapse by rememberUpdatedState(onCollapse)
     val duration by rememberUpdatedState(durationMs)
     return remember(controller) {
         val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -154,6 +156,8 @@ internal fun rememberBasicGestures(
                 val now = System.currentTimeMillis()
                 if (now - lastSeek > 150) { controller.seekTo(target); lastSeek = now }
             }
+            override val collapseEnabled get() = collapse != null
+            override fun onCollapse() { collapse?.invoke() }
             override fun onGestureEnd() {
                 f.seekPreview?.let { controller.seekTo(it) }
                 f.seekPreview = null

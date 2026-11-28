@@ -12,6 +12,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.abs
@@ -38,10 +40,18 @@ interface PlayerGestureHandler {
     fun onSeekStart()
     fun onSeek(delta: Float)
     fun onGestureEnd()
+    val collapseEnabled: Boolean
+    fun onCollapse()
     fun onTransform(zoom: Float, pan: Offset, centroid: Offset)
 }
 
-private enum class Drag { NONE, VERTICAL, SEEK, TRANSFORM }
+private enum class Drag { NONE, VERTICAL, SEEK, TRANSFORM, COLLAPSE }
+
+internal fun routeVerticalSwipeToCollapse(startX: Float, width: Float, deltaX: Float, deltaY: Float, enabled: Boolean): Boolean =
+    enabled && width > 0f && abs(deltaY) > abs(deltaX) && startX in (width * 0.25f)..(width * 0.75f)
+
+internal fun collapseSwipeThresholdReached(totalY: Float, height: Float, minimumPx: Float): Boolean =
+    totalY >= maxOf(minimumPx, height * 0.18f)
 
 /**
  * Taps (single, double by thirds, long-press hold) plus swipes and pinch in one place. Swipes only take over once the
@@ -50,6 +60,7 @@ private enum class Drag { NONE, VERTICAL, SEEK, TRANSFORM }
 @Composable
 fun Modifier.playerGestures(handler: PlayerGestureHandler): Modifier {
     val h by rememberUpdatedState(handler)
+    val collapseThresholdPx = with(LocalDensity.current) { 100.dp.toPx() }
     return this
         .pointerInput(Unit) {
             detectTapGestures(
@@ -72,6 +83,7 @@ fun Modifier.playerGestures(handler: PlayerGestureHandler): Modifier {
                 val down = awaitFirstDown(requireUnconsumed = false)
                 var mode = Drag.NONE
                 var travel = Offset.Zero
+                var collapsed = false
                 val left = down.position.x < size.width / 2f
                 do {
                     val event = awaitPointerEvent()
@@ -91,7 +103,12 @@ fun Modifier.playerGestures(handler: PlayerGestureHandler): Modifier {
                                 mode = when {
                                     h.zoomed -> Drag.TRANSFORM
                                     abs(travel.x) > abs(travel.y) -> Drag.SEEK.also { h.onSeekStart() }
+                                    routeVerticalSwipeToCollapse(down.position.x, size.width.toFloat(), travel.x, travel.y, h.collapseEnabled) -> Drag.COLLAPSE
                                     else -> Drag.VERTICAL.also { h.onVerticalStart(left) }
+                                }
+                                if (mode == Drag.COLLAPSE && collapseSwipeThresholdReached(travel.y, size.height.toFloat(), collapseThresholdPx)) {
+                                    collapsed = true
+                                    h.onCollapse()
                                 }
                                 change.consume()
                             }
@@ -107,6 +124,14 @@ fun Modifier.playerGestures(handler: PlayerGestureHandler): Modifier {
                         Drag.TRANSFORM -> {
                             h.onTransform(event.calculateZoom(), event.calculatePan(), event.calculateCentroid(useCurrent = false))
                             event.changes.forEach { if (it.positionChange() != Offset.Zero) it.consume() }
+                        }
+                        Drag.COLLAPSE -> event.changes.firstOrNull { it.id == down.id }?.let { c ->
+                            travel += c.positionChange()
+                            if (!collapsed && collapseSwipeThresholdReached(travel.y, size.height.toFloat(), collapseThresholdPx)) {
+                                collapsed = true
+                                h.onCollapse()
+                            }
+                            c.consume()
                         }
                     }
                 } while (event.changes.any { it.pressed })

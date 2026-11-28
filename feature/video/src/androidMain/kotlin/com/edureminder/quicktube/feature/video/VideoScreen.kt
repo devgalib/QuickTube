@@ -156,7 +156,7 @@ fun VideoScreen(
 
     if (fullscreen) {
         VideoPlayerBox(vm.player, playback, Modifier.fillMaxSize(), fullscreen = true, onToggleFullscreen = { fullscreen = false },
-            showPrevNext = false, onRetry = vm::retry, options = playerOptions, onPip = { leave(toPip = true) },
+            onCollapse = { leave(toPip = true) }, showPrevNext = false, onRetry = vm::retry, options = playerOptions, onPip = { leave(toPip = true) },
             quality = qualityMenu, autoplay = autoplayOn, onAutoplayChange = onAutoplay, onNext = nextVideo, upNext = upNext, captions = captionMenu)
         return
     }

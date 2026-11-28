@@ -153,7 +153,7 @@ fun VideoPlayerBox(
     DisposableEffect(activity) {
         onDispose { activity?.window?.let { w -> w.attributes = w.attributes.apply { screenBrightness = -1f } } }
     }
-    val gestures = rememberBasicGestures(controller, state.durationMs, feedback) {
+    val gestures = rememberBasicGestures(controller, state.durationMs, feedback, onCollapse) {
         if (overlayControls) { controlsVisible = !controlsVisible; touch() } else controller.togglePlay()
     }
     val position by rememberPlayerPosition(controller, state)

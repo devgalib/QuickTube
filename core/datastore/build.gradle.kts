@@ -3,6 +3,7 @@ plugins {
 }
 
 kotlin {
+    android { withHostTest {} }
     sourceSets.commonMain.dependencies {
         api(projects.core.model)
         implementation(projects.core.common)
@@ -10,5 +11,8 @@ kotlin {
     }
     sourceSets.androidMain.dependencies {
         implementation(libs.androidx.datastore.preferences)
+    }
+    sourceSets.getByName("androidHostTest").dependencies {
+        implementation(libs.junit)
     }
 }

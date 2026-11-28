@@ -56,8 +56,10 @@ internal fun storageRoots(context: Context): List<StorageRoot> {
         .filter { it.isRemovable && it.state == Environment.MEDIA_MOUNTED }
         .mapNotNull { v ->
             val root = volumeDir(v, appDirs) ?: return@mapNotNull null
-            val own = appDirs.firstOrNull { it.path.startsWith(root.path + "/") }?.let { File(it, "QuickTube") }
-            StorageRoot(v.getDescription(context) ?: "SD card", true, SharedDirs.map { File(root, it) } + listOfNotNull(own))
+            val appDir = appDirs.firstOrNull { it.path.startsWith(root.path + "/") }
+            val duo = appDir?.let { File(it, "DUO") }
+            val legacy = appDir?.let { File(it, "QuickTube").takeIf { old -> old.exists() } }
+            StorageRoot(v.getDescription(context) ?: "SD card", true, SharedDirs.map { File(root, it) } + listOfNotNull(duo, legacy))
         }
     return listOf(phone) + cards
 }
@@ -75,7 +77,7 @@ internal fun folderLabel(context: Context, path: String): String {
     val primary = Environment.getExternalStorageDirectory().absolutePath
     if (path.startsWith(primary)) return "Phone · " + path.removePrefix(primary).trim('/')
     val root = storageRoots(context).firstOrNull { r -> r.removable && r.folders.any { path.startsWith(it.parentFile?.path.orEmpty()) } }
-    val inside = path.substringAfter("/files/", "").takeIf { path.contains("/Android/data/") }?.let { "QuickTube folder/$it" }
+    val inside = path.substringAfter("/files/", "").takeIf { path.contains("/Android/data/") }?.let { "App folder/$it" }
         ?: path.split('/').drop(3).joinToString("/")
     return "${root?.label ?: "SD card"} · $inside"
 }
@@ -144,7 +146,7 @@ internal fun FolderPickerDialog(current: String, onPick: (String) -> Unit, onDis
                             item { FolderRow("All storage", QtIcons.ArrowBack) { storage = null; error = null } }
                             items(st.folders, key = { it.path }) { f ->
                                 val own = f.path.contains("/Android/data/")
-                                FolderRow(if (own) "QuickTube folder (removed with the app)" else f.name, QtIcons.Folder) { dir = f; error = null }
+                                FolderRow(if (own) "App folder (removed with DUO)" else f.name, QtIcons.Folder) { dir = f; error = null }
                             }
                         }
                         else -> {

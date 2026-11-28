@@ -36,7 +36,7 @@ object GalleryFileOps {
     /** Where things can go: the app's download folder first, then every folder the gallery knows, without repeats. */
     fun destinations(albums: List<GalleryAlbum>, downloadDir: String): List<MediaFolder> {
         val out = LinkedHashMap<String, MediaFolder>()
-        relativeDir("$downloadDir/x")?.let { out[it] = MediaFolder("QuickTube downloads", it) }
+        relativeDir("$downloadDir/x")?.let { out[it] = MediaFolder("DUO downloads", it) }
         albums.filter { !it.virtual }.forEach { a ->
             val rel = a.cover?.path?.let { relativeDir(it) } ?: return@forEach
             out.getOrPut(rel) { MediaFolder(a.name, rel, a.cover) }

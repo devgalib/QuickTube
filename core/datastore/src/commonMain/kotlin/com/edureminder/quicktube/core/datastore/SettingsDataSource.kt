@@ -18,7 +18,7 @@ import org.koin.dsl.module
 
 /**
  * App settings in a Preferences DataStore. Each platform opens the store in its own place and says where downloads go
- * by default (Android: Download/QuickTube; desktop: ~/Downloads/QuickTube).
+ * by default (Android: Download/DUO; desktop: ~/Downloads/QuickTube).
  */
 class SettingsDataSource(private val dataStore: DataStore<Preferences>, val defaultDownloadDir: String) {
     private object K {

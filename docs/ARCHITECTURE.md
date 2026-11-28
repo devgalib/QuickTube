@@ -58,7 +58,7 @@ feature/
   (`MediaRepository` for YouTube etc., `WebMediaFinder` for other pages) → `DownloadManager.enqueue` → Room row →
   `DownloadEngine` worker (video + audio at once, each in 4 MB ranges over up to 8 connections, chunk map in `.part.chunks`,
   re-extract on expired links or unsavable codecs) → `MediaMerger` (Media3 extractors + MP4 muxer in-process, platform muxer for
-  WebM / as fallback) on app-private storage → moved to the download folder → media scan → notification.
+  WebM / as fallback) on app-private storage → moved to the download folder → media scan → notification. Android's default is `Download/DUO`; a one-time migration merges the legacy `Download/QuickTube` folder without overwriting names. If a move fails, the old path stays selected and leftovers remain visible in Gallery.
 - **Batch download**: playlist/channel page → `BatchDownloader` (app-wide) resolves each video's formats a few at a time and enqueues
   the closest match to the chosen quality.
 - **Share from another app**: `ShareActivity` (translucent, own task) → same sheet → finishes when the sheet closes.

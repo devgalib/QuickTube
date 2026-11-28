@@ -1,20 +1,16 @@
 # DUO release signing
 
-The repository is a fork of QuickTube. Source-code ancestry does not transfer the upstream project's Android signing key.
+DUO Tube is a fork of QuickTube; the upstream Android signing key is not inherited. The production release certificate is pinned in `.github/workflows/release.yml` and must be confirmed against the actual keystore before any public release.
 
-## First DUO release
+## Current configured fingerprint
 
-No GitHub Release is currently published in this repository. Before creating a DUO release key, check whether a DUO APK has already been shared privately or installed on devices. If one exists, its signing certificate must be inspected and preserved for updates.
+The workflow currently expects this public SHA-256 certificate fingerprint:
 
-The release workflow currently pins this expected certificate SHA-256:
+`45f117b4c36b2c5c9592a50faa5c572c2415d7b3d25d0f4ea19eda980b5dc88c`
 
-`b5fb3a7defdc7a3e0c0d6c3b468bc6353cd22225bbfee0585d7f337667aeb87a`
-
-This is a public certificate fingerprint, not a password. It is an existing workflow expectation and must not be replaced with a guessed value. After the actual DUO keystore is prepared, compare its certificate fingerprint locally. Only then update `EXPECTED_CERT_SHA256` in `.github/workflows/release.yml` to the actual verified fingerprint.
+This value is the workflow's configured expectation—not yet a confirmed fingerprint from a successfully signature-verified production APK. A previous Release workflow validated the keystore/password/alias but failed during Android resource compilation before signature verification. Do not treat the pin as confirmed until a successful signed build verifies against it.
 
 ## Required GitHub Actions secrets
-
-Set these in repository Settings → Secrets and variables → Actions:
 
 - `RELEASE_KEYSTORE_BASE64`
 - `RELEASE_KEYSTORE_PASSWORD`
@@ -23,12 +19,18 @@ Set these in repository Settings → Secrets and variables → Actions:
 
 Optional:
 
-- `GOOGLE_SERVICES_JSON`
+- `GOOGLE_SERVICES_JSON` (not required for telemetry; analytics/crash reporting are removed)
 
-Never commit the keystore, passwords, base64 keystore contents, or Firebase private configuration. Never send them in chat or issue comments. Keep at least two secure offline backups of the keystore and store passwords in a password manager.
+Never commit or share the keystore, passwords, base64 keystore contents, or private configuration. Keep at least two secure offline backups of the keystore and passwords in a password manager.
 
-## Local checks
+## Verify locally
 
-Use `keytool -list -v -keystore <keystore-file> -alias <alias>` to inspect the certificate. Record the SHA-256 fingerprint and compare it locally with the release workflow. Do not publish the keystore itself.
+On the maintainer's trusted computer, inspect the certificate:
 
-Do not generate a new key if a DUO-signed APK has already been distributed unless you have established that the new certificate is compatible with the installed app update path.
+```bash
+keytool -list -v -keystore <keystore-file> -alias <alias>
+```
+
+Compare the SHA-256 fingerprint with the release workflow's `EXPECTED_CERT_SHA256`. After a successful Release workflow, also verify each APK with Android `apksigner` and confirm the public fingerprint matches. The release workflow itself checks the pin, signatures and v1 compatibility; do not publish if those checks fail.
+
+Before establishing a key, check whether any DUO-signed APK has already been distributed privately or installed. Never generate a replacement key for an existing distribution without a verified compatible update path.

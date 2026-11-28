@@ -204,7 +204,7 @@ fun AboutScreen(onBack: () -> Unit) {
         runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(releaseUrl))) }
     }
     fun shareApp() {
-        val text = "DUO Tube v$installedVersion\\nOfficial releases and downloads: $releaseUrl"
+        val text = "DUO Tube v$installedVersion\nOfficial releases and downloads: $releaseUrl"
         val intent = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text)
         runCatching { context.startActivity(android.content.Intent.createChooser(intent, "Share DUO Tube")) }
     }

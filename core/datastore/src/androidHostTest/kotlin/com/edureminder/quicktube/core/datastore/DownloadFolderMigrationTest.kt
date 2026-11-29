@@ -26,11 +26,11 @@ class DownloadFolderMigrationTest {
         File(old, "clip.mp4").writeText("legacy")
         File(target, "clip.mp4").writeText("new")
         File(old, "nested").mkdir()
-        File(old, "nested", "photo.jpg").writeText("photo")
+        File(File(old, "nested"), "photo.jpg").writeText("photo")
         assertTrue(migrateDownloadFolderContents(old, target))
         assertEquals("new", File(target, "clip.mp4").readText())
         assertEquals("legacy", File(target, "clip (1).mp4").readText())
-        assertEquals("photo", File(target, "nested", "photo.jpg").readText())
+        assertEquals("photo", File(File(target, "nested"), "photo.jpg").readText())
         assertFalse(old.exists())
     }
 

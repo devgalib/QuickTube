@@ -738,6 +738,8 @@ private fun rememberGestureHandler(
                 f.seekPreview = null
                 f.level = null
             }
+            override val collapseEnabled get() = false
+            override fun onCollapse() = Unit
             override fun onTransform(zoom: Float, pan: Offset, centroid: Offset) = videoZoom.transform(zoom, pan, centroid)
         }
     }

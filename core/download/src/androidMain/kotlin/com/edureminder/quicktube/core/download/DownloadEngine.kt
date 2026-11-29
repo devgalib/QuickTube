@@ -160,7 +160,10 @@ internal class DownloadEngine(
         // Public Downloads is the default; fall back to app storage if this device/OS version won't let us write there.
         val root = File(s.downloadDir).apply { mkdirs() }.takeIf { it.canWrite() }
             ?: run {
-                val base = context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir\n                val legacy = File(base, "QuickTube")\n                (if (legacy.exists()) legacy else File(base, "DUO")).apply { mkdirs() }\n            }
+                val base = context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir
+                val legacy = File(base, "QuickTube")
+                (if (legacy.exists()) legacy else File(base, "DUO")).apply { mkdirs() }
+            }
         // A bulk download keeps its files together in a folder of its own name.
         val dir = request.folder?.let { Urls.safeFileName(it) }?.takeIf { it.isNotBlank() }?.let { File(root, it).apply { mkdirs() } } ?: root
         val base = Urls.safeFileName(request.title)

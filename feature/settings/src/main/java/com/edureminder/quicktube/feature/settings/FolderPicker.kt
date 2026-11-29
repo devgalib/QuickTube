@@ -174,7 +174,7 @@ internal fun FolderPickerDialog(current: String, onPick: (String) -> Unit, onDis
                 error = when {
                     canSaveIn(d) -> { onPick(d.absolutePath); null }
                     st?.removable == true -> "This Android version doesn't let apps save in this card folder. Use the QuickTube folder on the card instead."
-                    else -> "QuickTube can't save files in this folder. Choose another one."
+                    else -> "DUO Tube can't save files in this folder. Choose another one."
                 }
             }) { Text("Use this folder") }
         },

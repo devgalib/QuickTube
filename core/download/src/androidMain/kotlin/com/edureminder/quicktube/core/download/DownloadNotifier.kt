@@ -80,7 +80,7 @@ internal class DownloadNotifier(
 
     private fun minimalNotification() = NotificationCompat.Builder(context, CH_PROGRESS)
         .setSmallIcon(android.R.drawable.stat_sys_download)
-        .setContentTitle("QuickTube is downloading")
+        .setContentTitle("DUO Tube is downloading")
         .setOngoing(true).setOnlyAlertOnce(true).setSilent(true)
         .setContentIntent(openApp("downloads"))
         .build()

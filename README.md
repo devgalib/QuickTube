@@ -11,7 +11,7 @@
 [![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-6C8CFF)](LICENSE)
 ![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)
 
-[**Download the latest APK**](https://github.com/devgalib/QuickTube/releases/latest) · [Report a bug](https://github.com/devgalib/QuickTube/issues/new/choose) · [Contribute](CONTRIBUTING.md)
+[**Download the latest APK**](https://github.com/devgalib/QuickTube/releases/latest) · [**QuickTube for Windows, macOS and Linux**](https://github.com/devgalib/QuickTube-Desktop) · [Report a bug](https://github.com/devgalib/QuickTube/issues/new/choose) · [Contribute](CONTRIBUTING.md)
 
 </div>
 
@@ -46,6 +46,11 @@
 
 Releases are signed with the same key every time, so updates install over the previous version. After the first install,
 QuickTube tells you when a new version is out and can update itself (Settings → Check for updates).
+
+### On a computer
+
+This project is the Android app. **[QuickTube Desktop](https://github.com/devgalib/QuickTube-Desktop)** is its own app for
+Windows, macOS and Linux, with its own [downloads](https://github.com/devgalib/QuickTube-Desktop#download).
 
 ## Features
 

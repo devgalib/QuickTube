@@ -1,4 +1,9 @@
-# QuickTube for desktop (Linux, Windows, macOS)
+# The earlier desktop app
+
+> [!IMPORTANT]
+> QuickTube for computers is now a separate project: **[QuickTube Desktop](https://github.com/devgalib/QuickTube-Desktop)**.
+> Get the app, report problems and contribute there. This page describes the earlier version, whose code is still in
+> `desktopApp/`.
 
 The desktop app lives in `desktopApp/` and is built with **Compose Multiplatform** on the JVM. It shares the core
 modules and the Home, Search, Bulk and download-sheet screens with the Android app — one codebase, two apps.

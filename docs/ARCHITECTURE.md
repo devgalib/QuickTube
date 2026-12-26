@@ -75,9 +75,11 @@ feature/
   placeholder. Back always closes the video. Screens report their video through `PipState` (`core:playerui`).
 - **Our games** (home row + See all): Firebase Remote Config, cached and refreshed once per interval; see [PROMO_GAMES.md](PROMO_GAMES.md).
 
-## Desktop app (Compose Multiplatform)
+## Desktop
 
-`desktopApp/` is the Linux/Windows/macOS app. The core modules (and `feature:home`, `feature:search`) are Kotlin
+QuickTube for Windows, macOS and Linux is a separate project: [QuickTube Desktop](https://github.com/devgalib/QuickTube-Desktop).
+
+The code of the earlier desktop app (Compose Multiplatform) is still here in `desktopApp/`, so the core modules (and `feature:home`, `feature:search`) are Kotlin
 Multiplatform with an Android target and a JVM `desktop` target (`quicktube.kmp.library` / `.kmp.compose` /
 `.kmp.feature` convention plugins); platform pieces sit in `androidMain` / `desktopMain`. Details, the module map and
 the responsive-layout rules are in [DESKTOP.md](DESKTOP.md).

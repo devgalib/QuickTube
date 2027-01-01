@@ -81,7 +81,7 @@ jobs:
 
       - name: Attach to the release
         if: startsWith(github.ref, 'refs/tags/desktop-v')
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           name: QuickTube Desktop ${{ steps.version.outputs.name }}
           # Never Latest: the Android in-app updater reads /releases/latest and expects the APKs there.
